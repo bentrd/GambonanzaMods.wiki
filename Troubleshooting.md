@@ -151,7 +151,10 @@ likely too early to use from `OnLoad`. Defer.
 
 Either:
 
-- The PNG dimensions aren't 17×26 — the game stretches it weirdly.
+- The PNG aspect ratio is far from a vanilla card's. The API rescales by world
+  height (so any pixel size renders at the right on-board size), but a wildly
+  different aspect ratio will look squashed or stretched. The kamikaze sample
+  (`21×30`) is a known-good reference; aim within ~10% of that aspect.
 - You created the `Sprite` with `FilterMode.Bilinear` instead of `Point`.
 - The pivot isn't `(0.5, 0.5)`.
 

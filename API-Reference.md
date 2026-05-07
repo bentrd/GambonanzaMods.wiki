@@ -93,7 +93,7 @@ public static GambitBuilder Create(string id);
 .WithRarity(Rarity)                      // COMMON / UNCOMMON / RARE / EPIC / LEGENDARY
 .WithFocus(params Gambit_Focus[])         // SACRIFICE / LANDING / SPAWN / etc.
 .WithPrice(int)                           // Shop price.
-.WithVisual(Sprite)                       // 17×26 sprite, point-filtered.
+.WithVisual(Sprite)                       // Any pixel size; API rescales to vanilla on-board size. Match vanilla aspect ratio.
 ```
 
 ### Behaviour
@@ -189,7 +189,10 @@ Loads a PNG from disk into a `Sprite` with the right pixel-art settings:
 
 - `FilterMode.Point` (no blur).
 - Pivot `(0.5f, 0.5f)`.
-- Pixels-per-unit `100f`.
+- Pixels-per-unit `100f` initially — `GambitBuilder.Register()` later rebuilds
+  the in-game sprite at a PPU derived from the cloned template's world height,
+  so your card lands at the same on-board size as vanilla regardless of pixel
+  resolution.
 
 Returns `null` if the file is missing — pair with a fallback for nicer
 behaviour during development.

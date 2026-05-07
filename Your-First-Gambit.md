@@ -155,9 +155,11 @@ namespace LuckyPenny
         {
             ctx.LogLine("registering Lucky Penny.");
 
-            // Optional: load a custom 17×26 sprite from <ModDirectory>/penny.png.
-            // If the file is missing, ModGambitApi.LoadSprite returns null and
-            // the builder falls back to a placeholder — fine for early dev.
+            // Optional: load a custom sprite from <ModDirectory>/penny.png. Any pixel size
+            // works — GambitApi rescales it to the vanilla on-board size automatically. The
+            // KamikazeGambit sample ships at 21×30, which is a known-good reference shape.
+            // If the file is missing, ModGambitApi.LoadSprite returns null and the builder
+            // falls back to a placeholder — fine for early dev.
             var spritePath = Path.Combine(ctx.ModDirectory, "penny.png");
             Sprite sprite  = ModGambitApi.LoadSprite(spritePath);
 
@@ -244,9 +246,13 @@ back to reflection — that is the framework's intended escape hatch. See
 
 ## Common pitfalls
 
-- **Sprite size matters.** Vanilla gambit art is 17×26 pixels with point
-  filtering. Anything else looks awful at runtime. `ModGambitApi.LoadSprite`
-  applies the right filter mode automatically for any PNG you ship.
+- **Sprite proportions matter, not the pixel count.** GambitApi rescales every
+  custom sprite to vanilla's on-board size (PPU is derived from the cloned
+  template's world height), so any resolution renders correctly. What it does
+  *not* fix is aspect ratio — a flatter or taller-than-vanilla card will look
+  squashed/stretched. Match the aspect of an existing vanilla gambit (the
+  KamikazeGambit sample at 21×30 is a working reference). `ModGambitApi.LoadSprite`
+  applies point filtering automatically.
 - **`Register()` must be last.** It returns the registered `GambitDefinition`
   but its main job is to enqueue the staged def for insertion into the
   library. Calling other builder methods after it has no effect.
