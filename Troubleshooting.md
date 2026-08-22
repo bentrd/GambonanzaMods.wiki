@@ -1,90 +1,82 @@
 # Troubleshooting
 
-When something goes wrong, the **Player log** is your first stop:
+Two places to look, in this order:
 
-| OS      | Path                                                                  |
-| ------- | --------------------------------------------------------------------- |
-| macOS   | `~/Library/Logs/Blukulele/Gambonanza/Player.log`                      |
-| Linux   | `~/.config/unity3d/Blukulele/Gambonanza/Player.log`                   |
-| Windows | `%USERPROFILE%\AppData\LocalLow\Blukulele\Gambonanza\Player.log`      |
+**1. The in-game console** — <kbd>`</kbd> or <kbd>F10</kbd>. `mods` lists what
+loaded. It is created before any mod loads, so it works even when everything
+else failed.
 
-Search for `[ModHost]` to see the loader's output, or `[<YourModId>]` to
-find your mod's logs.
+**2. The Player log:**
+
+| OS | Path |
+| --- | --- |
+| macOS | `~/Library/Logs/Blukulele/Gambonanza/Player.log` |
+| Linux | `~/.config/unity3d/Blukulele/Gambonanza/Player.log` |
+| Windows | `%USERPROFILE%\AppData\LocalLow\Blukulele\Gambonanza\Player.log` |
+
+Search `[ModHost]` for the loader, `[<YourModId>]` for your own lines.
+
+If you use the mod manager, its own log is at **Settings → Open log file**, and
+the **Set up** tab has an activity feed.
 
 ---
 
-## The game launches but the loader doesn't print anything
+## Nothing mod-related happens at all
 
-Check that the framework patch is in place:
+Check the patch is in place:
 
 ```bash
-ls -la "<game>/Managed/Assembly-CSharp.dll" "<game>/Managed/Assembly-CSharp.dll.orig"
+ls -la "<game>/…/Managed/Assembly-CSharp.dll" "<game>/…/Managed/Assembly-CSharp.dll.orig"
 ```
 
-Both should exist, with `.dll` *smaller* than `.dll.orig` (a few hundred
-bytes smaller — Cecil tends to compact slightly when re-emitting).
+Both should exist, with the `.dll` slightly *smaller* than the `.orig` (Cecil
+compacts a little on re-emit).
 
-If `.orig` is missing, the patcher hasn't run. Run `./build.sh` from the
-repo. If `.dll` and `.orig` are byte-identical, Steam likely re-verified
-and replaced the patched one — re-run `./build.sh`.
+- **`.orig` missing** → the patcher never ran. Patch from the manager, or run
+  `./build.sh`.
+- **`.dll` and `.orig` byte-identical** → Steam re-verified and replaced the
+  patched one. Re-patch. This happens after game updates and after you ask
+  Steam to verify integrity; the manager notices and offers to fix it.
 
----
+## "I installed the mod and nothing happened"
+
+The most common cause since modpacks landed: **you installed it into a modpack
+you aren't playing.** The active modpack's mods *are* the game's `Mods/`
+folder; inactive ones are parked elsewhere.
+
+Check **My modpacks** for which one is active, or type `mods folder` in the
+console to open the directory the game is actually reading.
+
+## The mod is in `Mods/` but not in `mods`
+
+In order of likelihood:
+
+1. **`"enabled": false`** in `mod.json` — a disabled mod's DLL is never loaded.
+   `mods enable <id>` loads it on the spot.
+2. **`entry` doesn't match your class.** See the next section.
+3. **A dependency is missing.** The log warns and loads your mod last; if your
+   `OnLoad` then throws on the missing API, it never registers.
+4. **`mod.json` didn't parse.** It's read by Unity's `JsonUtility`, which is
+   flat-only — no nested objects, no arrays of arrays. A trailing comma is
+   enough to kill it. The log says which mod and why.
 
 ## "TypeLoadException: Entry type 'X.Y.Z' not found"
 
-The `entry` field in your `mod.json` doesn't match the actual fully
-qualified class name in your DLL. Causes:
+`entry` in `mod.json` doesn't match the fully qualified class name in your DLL.
+Namespace changed, typo, or the DLL wasn't rebuilt after a rename.
 
-- Namespace and class name differ.
-- A typo in `mod.json`.
-- The DLL hasn't been rebuilt after a rename.
+Fix `mod.json` to match the source exactly, then re-install with
+`./sample_mods/build.sh --install` so the fresh DLL replaces the stale one.
 
-Fix: open the DLL in `ilspycmd` (or trust your source) and confirm the
-exact namespace+class. Update `mod.json` to match. Re-install with
-`sample_mods/build.sh --install` so the freshly-built DLL replaces the
-stale one.
+## "FileNotFoundException: Could not load file or assembly 'Gambonanza.GameUI'"
 
----
+…or `Object of type 'X' cannot be cast to type 'X'`, or any other error that
+reads like nonsense.
 
-## "GambitLibrary not initialized yet" / your gambit never appears
-
-`GambitApi` waits for the vanilla `GambitLibrary` singleton to fully
-initialise before flushing its queue. If the wait times out (10 s), the
-log will say so. Causes:
-
-- The game shipped a major patch that renamed `GambitLibrary` or
-  `m_FocusMap`. Update the wait condition in
-  `sample_mods/GambitApi/src/GambitApiMod.cs`.
-- You called `GambitBuilder.Build()` instead of `.Register()`. Build only
-  returns the def; Register is what enqueues it.
-- Your gambit threw during `OnLoad`, so it never reached `.Register()`.
-  Search the log for the exception.
-
----
-
-## Mod shows up in the in-game MODS panel but does nothing
-
-Likely your `OnLoad` returned without spawning anything. Add a
-`ctx.LogLine("OnLoad fired.");` at the very top, rebuild, and confirm it
-shows in the log. From there, walk the function looking for the line that
-silently fails.
-
-If you implement `IModLifecycle`, also confirm `OnEnable` fires —
-`IModLifecycle.OnEnable` runs *after* `OnLoad`, and only if the mod's
-toggle is on.
-
----
-
-## "FileNotFoundException: Could not load file or assembly 'Gambonanza.GameUI'" etc.
-
-Your mod's csproj is set to copy the framework DLLs into your build
-output, and the runtime is then trying to load both copies. Symptom:
-type-identity errors, `Could not load file`, or `Object of type 'X' cannot
-be cast to type 'X'` (same name, different identities).
-
-Fix: in your csproj, add `<Private>false</Private>` to every reference to
-`Gambonanza.ModSdk`, `Gambonanza.ModHost`, `Gambonanza.GameUI`, the Unity
-DLLs, and `Assembly-CSharp` / `Assembly-CSharp-firstpass`:
+Your csproj is copying the framework DLLs into your output, and the runtime is
+loading two copies with different type identities. Add `<Private>false</Private>`
+to **every** reference to `Gambonanza.*`, the Unity DLLs, and
+`Assembly-CSharp` / `Assembly-CSharp-firstpass`:
 
 ```xml
 <ProjectReference Include="..\..\src\ModSdk\ModSdk.csproj">
@@ -96,104 +88,123 @@ DLLs, and `Assembly-CSharp` / `Assembly-CSharp-firstpass`:
 </Reference>
 ```
 
-The `sample_mods/*/<*>.csproj` files all do this — copy that pattern.
-
----
+Every `sample_mods/*/*.csproj` does this — copy the pattern.
 
 ## Build fails: "Could not locate the assembly 'UnityEngine.X'"
 
-`refs/` is missing a Unity module DLL your mod needs. Re-run
-`./build.sh` from the repo top — it auto-syncs `refs/` from the live game
-on every run. If the failing DLL really doesn't exist in the game's
-`Managed/`, you're referencing something Gambonanza doesn't ship; pick a
-different API.
+`refs/` is missing a Unity module. Re-run `./build.sh` from the repo top — it
+re-syncs `refs/` from your live game on every run. If the DLL genuinely isn't
+in the game's `Managed/`, you're referencing something Gambonanza doesn't ship.
 
----
+## My gambit never appears
 
-## Patcher fails with "Could not find Blukulele.Core.GameManager.Start"
+Three usual causes:
 
-The vanilla type or method was renamed in a game patch. The patcher needs
-updating to match. The three call sites are listed in
-`src/Patcher/Program.cs`; adjust the type/method names there. Often a game
-patch only renames one of them — start there.
+1. **You called `Build()` instead of `Register()`.** `Build` only returns the
+   definition; `Register` enqueues it.
+2. **Bad rarity or focus.** Only `COMMON`/`RARE`/`EPIC`/`LEGENDARY` and the
+   twenty supported focuses work. GambitApi corrects them and logs it — check
+   the log for that line, because a corrected card may not be the card you
+   designed.
+3. **Your `OnLoad` threw before reaching `Register()`.** Search the log for the
+   exception.
 
----
+Confirm with `list gambits <something>` in the console, then
+`give gambit <id>` to test without shopping.
 
-## My mod crashes with `NullReferenceException` from `OnLoad`
+If the log says GambitApi timed out waiting for `GambitLibrary`, a game patch
+likely renamed the type or `m_FocusMap`; the wait condition lives in
+`sample_mods/GambitApi/src/GambitApiMod.cs`.
 
-Most common cause: touching a singleton before it exists. Replace direct
-access:
+## My gambit fires when it shouldn't (or stops firing)
 
-```csharp
-var bm = SingletonMonoBehaviour<BoardManager>.Instance;  // NRE if not up
-```
+Almost always subscription lifetime. Subscribe in `Start`/`OnEnable`,
+unsubscribe in `OnDestroy`/`OnDisable`, exactly mirrored. A gambit the player
+**sold** must stop firing, and one bought **mid-run** must start correctly.
 
-…with a guarded version:
+If you depend on a library mod that also reacts to the same event, add a small
+coroutine delay (0.1 s) so it has updated before you read it. See
+[Example Mods](Example-Mods#the-gambit-idiom).
+
+## `NullReferenceException` from `OnLoad`
+
+You touched a singleton before it existed. `OnLoad` runs before any gameplay
+scene loads.
 
 ```csharp
 if (!SingletonMonoBehaviour<BoardManager>.IsCreated()) return;
 var bm = SingletonMonoBehaviour<BoardManager>.Instance;
 ```
 
-…or wait for it in a coroutine:
+…or wait for it:
 
 ```csharp
 while (!SingletonMonoBehaviour<BoardManager>.IsCreated()) yield return null;
-var bm = SingletonMonoBehaviour<BoardManager>.Instance;
 ```
 
-Rule of thumb: anything beyond `Application.dataPath` and `Debug.Log` is
-likely too early to use from `OnLoad`. Defer.
+Rule of thumb: anything beyond `Application.dataPath`, `Debug.Log` and
+`ctx.Console` is too early to use from `OnLoad`. Defer.
 
----
+Note that `IsCreated()` can return true *before* `Initialize()` has run —
+`GambitApi/src/GambitApiMod.cs` polls a private field for exactly this reason.
 
-## Custom sprite is blurry / rotated / offset
+## My settings row appears twice (three times, four times…)
 
-Either:
+`OnSettingsOpened` fires on **every** open. Make the handler idempotent — check
+for your `injectedName` before adding the row.
 
-- The PNG aspect ratio is far from a vanilla card's. The API rescales by world
-  height (so any pixel size renders at the right on-board size), but a wildly
-  different aspect ratio will look squashed or stretched. The kamikaze sample
-  (`21×30`) is a known-good reference; aim within ~10% of that aspect.
-- You created the `Sprite` with `FilterMode.Bilinear` instead of `Point`.
-- The pivot isn't `(0.5, 0.5)`.
+## Custom sprite is blurry, squashed, or the wrong size
 
-Use `Gambonanza.GambitApi.ModGambitApi.LoadSprite(path)` — it sets all of
-this correctly. If you need to roll your own, mirror what `LoadSprite`
-does:
+- **Aspect ratio.** The API rescales by world height, so any pixel count is
+  fine, but a flatter or taller-than-vanilla card looks stretched. Aim within
+  ~10% of the Kamikaze sample's 21×30.
+- **Too big on the board?** `.WithVisualScale(0.9f)`.
+- **Blurry?** You created the `Sprite` with `FilterMode.Bilinear`, or the pivot
+  isn't `(0.5, 0.5)`. Use `ModGambitApi.LoadSprite`, which sets both.
 
-```csharp
-var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-tex.LoadImage(File.ReadAllBytes(path));
-tex.filterMode = FilterMode.Point;
-var sprite = Sprite.Create(
-    tex,
-    new Rect(0, 0, tex.width, tex.height),
-    new Vector2(0.5f, 0.5f),
-    100f);
-```
+## My texture pack override didn't apply
 
----
+Check `texturepack list` in the console. Then:
 
-## Steam keeps reverting my patched `Assembly-CSharp.dll`
+- Another worn pack sits **higher** and overrides the same sprite — the higher
+  one wins.
+- The replacement PNG isn't the original's exact pixel size.
+- Alpha was flattened on export (white box).
+- You edited a language the game isn't currently running in.
 
-Steam may "verify integrity" automatically after a game update or if you
-right-clicked the game and asked it to. The fix is just re-running the
-patcher:
+`texturepack reapply` re-applies without restarting.
+
+## My achievements / stats stopped moving
+
+Working as designed: achievements pause whenever at least one mod is enabled.
+`achievements on` lifts it for the session, `achievements` shows the state.
+See [Console Commands](Console-Commands#achievements).
+
+## Steam keeps reverting my patched DLL
+
+Steam re-verifies after updates, or when you ask it to. Re-patch — from the
+manager, or:
 
 ```bash
-cd /path/to/GambonanzaMods
-./build.sh
+cd /path/to/GambonanzaMods && ./build.sh
 ```
 
-The patcher always re-derives the patched DLL from the `.orig` backup, so
-this is safe and idempotent.
+The patcher always re-derives from the `.orig` backup, so this is safe and
+idempotent. To go back to vanilla for good: Settings → **Restore original game
+files**.
 
----
+## Patcher fails: "Could not find Blukulele.Core.GameManager.Start"
 
-## Anything I missed?
+A game patch renamed a vanilla type or method. The four call sites are in
+`src/Patcher/Program.cs`; adjust the names there. Usually only one of them
+moved.
 
-Open an issue on the
-[GitHub repo](https://github.com/bentrd/GambonanzaMods/issues) — include
-the relevant slice of `Player.log` (search for `[ModHost]` and your mod
-ID), and the `mod.json` of the mod that's misbehaving.
+[`GAME_BUILD`](https://github.com/bentrd/GambonanzaMods/blob/main/GAME_BUILD)
+records the build the checkout was verified against, and `./build.sh` hashes
+your installed assembly on every run and warns when yours differs.
+
+## Something else
+
+Open an [issue](https://github.com/bentrd/GambonanzaMods/issues). Include the
+relevant slice of `Player.log` (search `[ModHost]` and your mod id), the
+`mod.json` of the mod misbehaving, and your OS.

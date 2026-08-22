@@ -6,6 +6,12 @@ read or alter vanilla state, the toolbox is plain `System.Reflection`.
 This page collects the patterns the sample mods use, distilled to copy /
 paste recipes.
 
+**Before reaching for reflection, check there isn't a public event already.**
+The game exposes a lot through its managers — `SelectionManager.OnMove`,
+`EnemyManager.OnMove`, `PieceManager.OnTrap`, `GameManager.onStateChanged` and
+more. [Example Mods](Example-Mods#game-events-worth-knowing) has the table of
+the ones published mods actually use. Reflection is for what's left.
+
 ---
 
 ## 1. Read a private `[SerializeField]`
@@ -242,6 +248,38 @@ foreach (var m in typeof(SomeType).GetMethods(
 
 Throw this in a temporary `Update` and watch the Player log. Usually beats
 guessing field names.
+
+---
+
+## 10. Invoke a vanilla event so your effect composes
+
+If your mod does something the game would normally do — capturing a piece, say
+— firing the vanilla event afterwards is what makes other gambits and systems
+notice:
+
+```csharp
+SelectionManager.Instance.OnCapture.Invoke(attacker, victim, tile);
+```
+
+Without it your effect works but silently bypasses everything keyed off
+captures. En Passant's Gambit does exactly this; see the case study on
+[Example Mods](Example-Mods#3-removing-a-piece-cleanly), which also has the
+full recipe for unregistering a destroyed piece from every manager that tracks
+it.
+
+---
+
+## 11. Copy a private method you can't call
+
+Sometimes the behaviour you want lives in a private method on a class you have
+no handle to. Reflection can call it, but if it's short, the pragmatic move is
+to reimplement it in your own class — En Passant's Gambit copies
+`PhantomPieceManager`'s disappear routine for exactly this reason, with a
+comment saying so.
+
+Reflection is more faithful across game updates; a copy is more readable and
+fails loudly instead of silently. Pick per case, and leave a comment either
+way.
 
 ---
 

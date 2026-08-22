@@ -1,44 +1,86 @@
 # GambonanzaMods Wiki
 
-Welcome. This wiki teaches you how to mod **Gambonanza**.
+Everything about modding **Gambonanza** — from installing your first mod with
+a button, to shipping your own gambit to every player's mod manager.
 
-If you have not yet patched the game, do that first — see the
-[main repo README](https://github.com/bentrd/GambonanzaMods#readme) for the
-one-line `./build.sh` install. The rest of this wiki assumes the framework is
-already running on your copy of the game.
+Pick the track that matches what you want to do.
 
-## Start here
+---
 
-- **[How Modding Works](How-Modding-Works)** — the architecture in one
-  sitting. Read this once and the rest of the wiki will make sense.
-- **[Your First Mod](Your-First-Mod)** — a step-by-step "Hello World" mod
-  with a settings toggle. End to end, ~15 minutes.
-- **[Your First Gambit](Your-First-Gambit)** — register a custom gambit
-  using the `GambitApi` library mod. ~30 minutes.
+## 🎮 I just want to play with mods
 
-## Reference
+You need one download and no terminal.
+
+**[Download the Gambonanza Mod Manager](https://bentrd.github.io/GambonanzaMods/)**
+(macOS, Windows, Linux). It finds your game, backs it up, patches it, and
+installs mods, modpacks and texture packs from the community registry with one
+click — then tells you when anything needs updating.
+
+- **[Using the Mod Manager](Using-the-Mod-Manager)** — the seven-minute tour:
+  patching, modpacks, texture packs, updates, and how to get back to vanilla.
+- **[Console Commands](Console-Commands)** — press <kbd>`</kbd> or
+  <kbd>F10</kbd> in-game for the developer console: cheats, run state, mod
+  toggles.
+
+Nothing here requires knowing any code.
+
+---
+
+## 🎨 I want to change how the game looks
+
+No code either. The manager's **Texture packs** tab has every sprite the game
+ships (all ~200 gambit icons, both piece sets, every boss, the tiles, the title
+art) and all 1229 lines of its text in 11 languages. Repaint one, drop it back
+in, wear it.
+
+- **[Your First Texture Pack](Your-First-Texture-Pack)** — repaint a gambit
+  icon and reword a line, start to finish. ~20 minutes.
+
+---
+
+## 🔧 I want to write a mod
+
+A mod is a plain .NET DLL plus a `mod.json`. No Unity Editor, no Harmony, no
+MonoMod.
+
+Read these in order:
+
+1. **[Setting Up](Setting-Up)** — get a patched game, a `refs/` folder and a
+   working build loop. ~20 minutes, once.
+2. **[How Modding Works](How-Modding-Works)** — the architecture in one
+   sitting. Read it once and the rest of the wiki clicks.
+3. **[Your First Mod](Your-First-Mod)** — "Hello World" with a settings row, a
+   console command and a keybind. ~30 minutes.
+4. **[Your First Gambit](Your-First-Gambit)** — a real custom card in the shop,
+   via the `GambitApi` library mod. ~45 minutes.
+5. **[Publishing Your Mod](Publishing-Your-Mod)** — get it into everyone's mod
+   manager, and keep it updated with nothing but GitHub releases.
+
+## 📚 Reference
 
 - **[API Reference](API-Reference)** — every public type in the framework.
-- **[Reflection Cookbook](Reflection-Cookbook)** — the patterns you will
-  reach for whenever you need to touch private game state. The framework
-  has no Harmony or MonoMod, so this page is the toolbox.
+- **[Console Commands](Console-Commands)** — the built-in commands, and how to
+  register your own.
+- **[Reflection Cookbook](Reflection-Cookbook)** — the framework ships no
+  Harmony, so this is the toolbox for touching private game state.
 - **[Troubleshooting](Troubleshooting)** — symptoms, causes, fixes.
 
-## What you will need
+## Where things live
 
-- A patched copy of Gambonanza (run the repo's `build.sh` once).
-- The .NET SDK (8.0 or newer).
-- A text editor or C# IDE. Visual Studio Code with the C# Dev Kit, JetBrains
-  Rider, and Visual Studio all work fine.
+| Thing | Where |
+| ----- | ----- |
+| Framework + samples source | [bentrd/GambonanzaMods](https://github.com/bentrd/GambonanzaMods) |
+| Mod manager download | [bentrd.github.io/GambonanzaMods](https://bentrd.github.io/GambonanzaMods/) |
+| The mod registry | [`registry/`](https://github.com/bentrd/GambonanzaMods/tree/main/registry) |
+| Browsable game art | [bentrd.github.io/GambonanzaAssets](https://bentrd.github.io/GambonanzaAssets/) |
+| Framework changelog | [`CHANGELOG.md`](https://github.com/bentrd/GambonanzaMods/blob/main/CHANGELOG.md) |
+| Bugs / questions | [Issues](https://github.com/bentrd/GambonanzaMods/issues) |
 
-## What you will not need
+## The one-paragraph version
 
-- Harmony.
-- MonoMod.
-- Unity Editor.
-- A separate launcher.
-
-The framework deliberately stays small. Mods are plain .NET DLLs that
-implement one interface (`IMod`) and live in a folder with a `mod.json`.
-Once you grasp the architecture page, you can write mods in any C#-aware
-editor without ever installing Unity.
+The patcher injects four call sites into vanilla `Assembly-CSharp.dll` and
+drops a loader (`Gambonanza.ModHost.dll`) into the game's `Managed/` folder.
+On boot the loader walks `Gambonanza/Mods/`, reads each `mod.json`, and calls
+`OnLoad` on the class it names. From there your mod is an ordinary .NET object
+inside Unity. Everything else — the console, texture packs, modpacks, the
+registry, the manager — is built on top of that, not into the game.
