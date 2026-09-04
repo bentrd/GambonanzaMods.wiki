@@ -21,6 +21,7 @@ Two sources:
 | **Kamikaze Gambit** (`Ben`) | A full feature gambit: intercept a landing, destroy both pieces, restore every scrap of vanilla state you had to mutate. |
 | **Better Collection** (`Ben`) | Pure performance work, plus a console command (`collection outlines <0-4>`) driving a persisted setting. |
 | **GambitApi** (`Ben`) | A library mod. Also `CollectionPaginationPatch.cs`, the canonical MonoBehaviour-as-patch reference. |
+| **CrumbleApi** (`Ben`) | A second library mod. `CrumbleCore.cs` shows how to hook *before and after* a private game method by re-ordering a multicast delegate, and handles that release themselves when their owner is destroyed. |
 | **En Passant's Gambit** (`Agent15`) | The best worked example of a non-trivial gambit in the wild. Detailed below. |
 | **'Point A' Manager** (`Agent15`) | Shipping reusable game knowledge as a library other mods depend on. |
 
