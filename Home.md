@@ -53,7 +53,9 @@ Read these in order:
    console command and a keybind. ~30 minutes.
 4. **[Your First Gambit](Your-First-Gambit)** — a real custom card in the shop,
    via the `GambitApi` library mod. ~45 minutes.
-5. **[Publishing Your Mod](Publishing-Your-Mod)** — get it into everyone's mod
+5. **[Your First Strain](Your-First-Strain)** — a run modifier players pick
+   before a run, via the `StrainApi` library mod. ~30 minutes.
+6. **[Publishing Your Mod](Publishing-Your-Mod)** — get it into everyone's mod
    manager, and keep it updated with nothing but GitHub releases.
 
 ## 📚 Reference

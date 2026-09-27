@@ -22,6 +22,8 @@ Two sources:
 | **Better Collection** (`Ben`) | Pure performance work, plus a console command (`collection outlines <0-4>`) driving a persisted setting. |
 | **GambitApi** (`Ben`) | A library mod. Also `CollectionPaginationPatch.cs`, the canonical MonoBehaviour-as-patch reference. |
 | **CrumbleApi** (`Ben`) | A second library mod. `CrumbleCore.cs` shows how to hook *before and after* a private game method by re-ordering a multicast delegate, and handles that release themselves when their owner is destroyed. |
+| **StrainApi** (`Ben`) | A library mod for strains. `RunTracker.cs` follows the player in and out of runs from nothing but state changes, and is plain C# with real unit tests - the pattern for testing mod logic without the game. |
+| **Extra Strains** (`Ben`) | Two strains, one of each style: Taxman is three builder calls and a delegate, Short Fuse a `StrainBehaviour` with per-game state built on CrumbleApi. Registers in `OnEnable`, unregisters in `OnDisable` - hot-toggling for free. |
 | **En Passant's Gambit** (`Agent15`) | The best worked example of a non-trivial gambit in the wild. Detailed below. |
 | **'Point A' Manager** (`Agent15`) | Shipping reusable game knowledge as a library other mods depend on. |
 

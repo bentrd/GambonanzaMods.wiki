@@ -11,6 +11,7 @@
 - [How Modding Works](How-Modding-Works)
 - [Your First Mod](Your-First-Mod)
 - [Your First Gambit](Your-First-Gambit)
+- [Your First Strain](Your-First-Strain)
 - [Example Mods](Example-Mods)
 - [Publishing Your Mod](Publishing-Your-Mod)
 

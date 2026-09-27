@@ -88,6 +88,8 @@ gameplay scene has loaded. Use it to:
 - Spawn `MonoBehaviour`s with `DontDestroyOnLoad`.
 - Register custom gambits via `GambitApi` (registration is queued internally
   and fires once `GambitLibrary` has finished initialising).
+- Register custom strains via `StrainApi` (immediate: a strain needs nothing
+  from the game until a run starts).
 
 Things you should **not** do in `OnLoad`:
 

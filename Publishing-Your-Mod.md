@@ -110,8 +110,9 @@ Worth filling in beyond the minimum:
 | ----- | --- |
 | `description` | The detail panel. A few sentences on what it actually does and any surprising interaction. |
 | `dependencies` | Registry ids of mods yours needs (`gambit-api`, `point-a-mngr`). The manager installs them first, automatically. |
-| `tags` | Up to 5 of: `gameplay`, `gambits`, `quality-of-life`, `ui`, `visual`, `audio`, `cheats`, `library`, `tools`. |
+| `tags` | Up to 5 of: `gameplay`, `gambits`, `strains`, `quality-of-life`, `ui`, `visual`, `audio`, `cheats`, `library`, `tools`. |
 | `gambits` | **If your mod adds gambits, fill this in.** See below. |
+| `strains` | **If your mod adds strains, fill this in.** See below. |
 | `frameworkVersion` | e.g. `>=1.2.0`, if you use something recent. |
 | `icon` | Square PNG on GitHub, ≤ 256×256. |
 
@@ -146,6 +147,28 @@ Mirror exactly what you passed to `GambitBuilder`. Two constraints:
 - `rarity` is lowercased: `common`, `rare`, `epic`, `legendary`.
 - `sprite` **must** be a `raw.githubusercontent.com` URL — the only image host
   the manager's content policy allows. Point it at the same PNG your mod ships.
+
+### Strain lists
+
+If your mod adds strains through [StrainApi](Your-First-Strain), the `strains`
+array makes the manager list them on your mod's page - and on the page of any
+modpack that includes it - the way the game shows its own: a name and its rule,
+in the strain purple. Tag the entry `strains` too, so players browsing for
+strains find it.
+
+```json
+"strains": [
+  {
+    "id": "taxman",
+    "name": "Taxman",
+    "description": "Every game costs <color=*>$1</color> to start."
+  }
+]
+```
+
+Mirror what you passed to `StrainBuilder`: `name` is required, `id` (what
+`strain on <id>` takes) and `description` (markup and all) are optional. No
+sprite - strains have no art.
 
 ---
 

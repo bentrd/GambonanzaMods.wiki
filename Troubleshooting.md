@@ -126,6 +126,25 @@ If you depend on a library mod that also reacts to the same event, add a small
 coroutine delay (0.1 s) so it has updated before you read it. See
 [Example Mods](Example-Mods#the-gambit-idiom).
 
+## My strain does nothing
+
+Work down `strain` in the console - it shows what is picked and what is on the
+run in progress:
+
+1. **Not in `strain list`?** It never registered: an id with capitals or
+   spaces is rejected (lowercase letters, digits, `-` and `_` only), and so is
+   a second strain with an id another mod already took. The log says which.
+2. **`[picked]` but not `[on this run]`?** Working as intended: picks apply
+   from your *next* run, and the run in progress keeps the strains it started
+   with. `strain apply <id>` puts it on the current run to test.
+3. **On the run, but a hook never fires?** The "started" hooks fire only when
+   something actually starts - a continued run gets no `OnRunStarted`, and a
+   run continued mid-game gets no `OnGameStarted` for that game. Do live setup
+   in `Awake`/`Start`, which run either way.
+4. **`this run: not following the game yet`** for more than a moment after
+   boot means StrainApi could not find the game's `GameManager`; a game update
+   is the usual suspect.
+
 ## `NullReferenceException` from `OnLoad`
 
 You touched a singleton before it existed. `OnLoad` runs before any gameplay
