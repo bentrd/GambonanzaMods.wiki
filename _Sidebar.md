@@ -17,6 +17,7 @@
 
 **Reference**
 
+- [Using the Official APIs](Using-the-Official-APIs)
 - [API Reference](API-Reference)
 - [Reflection Cookbook](Reflection-Cookbook)
 - [Troubleshooting](Troubleshooting)

@@ -1,5 +1,8 @@
 # API Reference
 
+New to the APIs? Start with [Using the Official APIs](Using-the-Official-APIs)
+for API selection, dependency setup and lifecycle examples.
+
 The framework's public surface is intentionally small — four interfaces in
 `Gambonanza.ModSdk` and a helper class in `Gambonanza.GameUI`, plus three
 library mods for the usual kinds of content: fluent builders for gambits
@@ -666,8 +669,8 @@ lifecycle and the colour-preservation rule:**
 
 - **Hooking individual game methods.** Use reflection or
   MonoBehaviour-as-patch — [Reflection Cookbook](Reflection-Cookbook).
-- **Saving mod state into the player's save file.** Roll your own JSON under
-  `ctx.ModDirectory` (which follows the active modpack) or
-  `Application.persistentDataPath`.
+- **Saving mod state into the player's save file.** Store your own JSON under
+  `Application.persistentDataPath` for durable state. The manager replaces
+  `ctx.ModDirectory` when updating a mod, so files there may be lost.
 - **Networking, Steam Workshop, achievement injection.** Out of scope. Note
   that the framework deliberately *pauses* achievements while mods are enabled.

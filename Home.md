@@ -58,6 +58,11 @@ Read these in order:
 6. **[Publishing Your Mod](Publishing-Your-Mod)** — get it into everyone's mod
    manager, and keep it updated with nothing but GitHub releases.
 
+## Choose a framework API
+
+[Using the Official APIs](Using-the-Official-APIs) helps you choose an API,
+set up compile-time and runtime dependencies, and manage cleanup and Continue.
+
 ## 📚 Reference
 
 - **[API Reference](API-Reference)** — every public type in the framework.
